@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScoreGrid - ระบบเช็คคะแนนครูและนักเรียน</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --err: #fca5a5;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    button, input, select, textarea {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 600; transition: .15s; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #082f49; border-color: var(--accent); }
+    button.danger { background: rgba(239,68,68,.15); border-color: var(--danger); color: #fecaca; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+    /* Auth Card */
+    .auth-card {
+      max-width: 720px; margin: 28px auto; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+    }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+    .tab-btn {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #082f49; border-color: var(--accent); }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    label.title { font-size: 14px; font-weight: 600; color: #e2e8f0; }
+    .group-box {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    .group-title { font-weight: 700; margin-bottom: 10px; color: #7dd3fc; font-size: 14px; }
+    .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+    .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+    .room-subject-group { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 8px 0; }
+    .room-subject-title { color: #7dd3fc; font-weight: 700; margin-bottom: 8px; }
+    .subject-category { font-size: 13px; font-weight: 700; margin: 8px 0 6px; }
+    .delete-student-btn { padding: 4px 8px; font-size: 12px; }
+    .room-subject-group {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; margin-top: 10px;
+    }
+    .room-subject-title { font-weight: 800; color: #7dd3fc; margin-bottom: 10px; }
+    .subject-category { font-size: 13px; font-weight: 700; margin: 8px 0 6px; }
+    .chip {
+      display: flex; align-items: center; gap: 7px; padding: 8px 10px;
+      border-radius: 9px; border: 1px solid var(--border); background: var(--panel);
+      font-size: 13px; cursor: pointer; user-select: none;
+    }
+    .chip input { width: auto; margin: 0; }
+    .primary-btn {
+      width: 100%; padding: 12px; border-radius: 10px; border: none;
+      background: var(--accent); color: #082f49; font-weight: 800; font-size: 15px; cursor: pointer;
+    }
+    .msg { margin-top: 10px; font-size: 13px; min-height: 20px; }
+
+    /* App Layout */
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px;
+    }
+    .badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(56,189,248,.18); color: #7dd3fc; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+    .card-box {
+      border-radius: 14px; padding: 20px; color: #fff; cursor: pointer; border: 2px solid transparent;
+      box-shadow: 0 8px 20px rgba(0,0,0,.25); transition: transform .15s, border-color .15s;
+    }
+    .card-box:hover { transform: translateY(-3px); border-color: #fff; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; background: var(--panel-2); min-width: 720px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: center; font-size: 14px; }
+    th { background: #162033; position: sticky; top: 0; }
+    td.name-col, th.name-col { text-align: left; min-width: 170px; }
+    .score-input { width: 72px; text-align: center; padding: 5px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .alert-warn { background: rgba(245,158,11,.14); border: 1px solid var(--warn); color: #fde68a; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; }
+    .summary-pill { display: inline-block; background: rgba(34,197,94,.16); color: #86efac; border: 1px solid rgba(34,197,94,.4); padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+    .audit-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .audit-item { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; font-size: 13px; }
+    .hidden { display: none; }
+    textarea { width: 100%; min-height: 96px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- AUTH VIEW (LOGIN / REGISTER) -->
+    <div id="authView" class="auth-card">
+      <h2 style="margin:0 0 14px;">ระบบเช็คคะแนน</h2>
+
+      <div class="tabs">
+        <button id="tabLogin" class="tab-btn active" onclick="switchAuthMode('login')">เข้าสู่ระบบ (Login)</button>
+        <button id="tabRegister" class="tab-btn" onclick="switchAuthMode('register')">สร้างรหัส</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" onsubmit="submitLogin(event)">
+        <div class="field">
+          <label class="title">คุณเป็นครูหรือนักเรียน</label>
+          <select id="loginRole">
+            <option value="teacher">ครู</option>
+            <option value="student">นักเรียน</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="title">ชื่อ</label>
+          <input id="loginName" required placeholder="ระบุชื่อคุณครู หรือชื่อนักเรียน" />
+        </div>
+        <div class="field">
+          <label class="title">รหัสผ่าน</label>
+          <input id="loginPassword" type="password" required placeholder="ระบุรหัสผ่าน" />
+        </div>
+        <button class="primary-btn" type="submit">เข้าสู่ระบบ</button>
+        <div id="loginMsg" class="msg"></div>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="registerForm" class="hidden" onsubmit="submitRegister(event)">
+        <div class="field">
+          <label class="title">เลือกประเภทผู้ใช้งาน</label>
+          <select id="regRole" onchange="renderRoleFields()">
+            <option value="teacher">ครู (ต้องใช้รหัสเชิญ)</option>
+            <option value="student">นักเรียน</option>
+          </select>
+        </div>
+
+        <!-- REGISTER: TEACHER -->
+        <div id="teacherFields">
+          <div class="field">
+            <label class="title">รหัสเชิญครู (Teacher Invite Code) :</label>
+            <input id="teacherInviteCode" placeholder="กรอกรหัสเชิญจากแอดมิน" />
+          </div>
+          <div class="field">
+            <label class="title">ชื่อคุณครู :</label>
+            <input id="teacherName" placeholder="กรอกชื่อคุณครู" />
+          </div>
+          <div class="field">
+            <label class="title">รหัสผ่าน :</label>
+            <input id="teacherPassword" type="password" placeholder="กำหนดรหัสผ่าน" />
+          </div>
+
+          <div class="group-box">
+            <div class="group-title">เลือกห้องที่สอน</div>
+            <div class="muted">ระบบเตรียมรายวิชาของแต่ละห้องไว้ให้แล้ว ครูสามารถเข้าไปแก้ไขรายวิชาภายหลังได้</div>
+            <div id="teacherRoomsBox" class="room-grid"></div>
+          </div>
+        </div>
+
+        <!-- REGISTER: STUDENT -->
+        <div id="studentFields" class="hidden">
+          <div class="field">
+            <label class="title">ชื่อนักเรียน :</label>
+            <input id="studentName" placeholder="กรอกชื่อนักเรียน" />
+          </div>
+          <div class="field">
+            <label class="title">รหัสผ่าน :</label>
+            <input id="studentPassword" type="password" placeholder="กำหนดรหัสผ่าน" />
+          </div>
+          <div class="field">
+            <label class="title">ห้องที่เรียน : (เลือกได้ตัวเลือกเดียว)</label>
+            <select id="studentRoomSelect"></select>
+          </div>
+        </div>
+
+        <button class="primary-btn" type="submit">สร้างรหัส</button>
+        <div id="registerMsg" class="msg"></div>
+      </form>
+    </div>
+
+    <!-- MAIN APP VIEW -->
+    <div id="appView" class="hidden">
+      <div class="topbar">
+        <div class="row">
+          <strong id="userLabel"></strong>
+          <span id="roleBadge" class="badge"></span>
+          <span id="updatedLabel" class="muted"></span>
+        </div>
+        <div class="row">
+          <button onclick="goHome()">หน้าหลัก</button>
+          <button onclick="logout()">ออกจากระบบ</button>
+        </div>
+      </div>
+
+      <!-- TEACHER HOME -->
+      <div id="teacherHome" class="hidden">
+        <h3>เลือกห้องเรียนที่คุณสอน</h3>
+        <div id="classroomCards" class="grid-cards"></div>
+      </div>
+
+      <!-- STUDENT HOME -->
+      <div id="studentHome" class="hidden">
+        <div class="panel row">
+          <span class="muted">ห้องเรียนของคุณ:</span>
+          <strong id="studentRoomLabel"></strong>
+        </div>
+        <h3>เลือกรายวิชา</h3>
+        <div id="subjectCards" class="grid-cards"></div>
+      </div>
+
+      <!-- TEACHER TABLE VIEW -->
+      <div id="teacherTableView" class="hidden">
+        <div class="panel row" style="justify-content:space-between;">
+          <div class="row">
+            <h3 id="teacherRoomTitle" style="margin:0;"></h3>
+            <select id="teacherSubjectSelect" onchange="switchTeacherSubject()"></select>
+          </div>
+          <div class="row">
+            <button class="primary" onclick="togglePanel('quickEntryPanel')">Quick Entry</button>
+            <button id="undoBtn" onclick="undoQuickEntry()" disabled>Undo</button>
+            <button onclick="togglePanel('addAssignPanel')">+ เพิ่มหัวข้องาน</button>
+            <button onclick="togglePanel('importStudentsPanel')">วางรายชื่อรวดเดียว</button>
+            <button onclick="togglePanel('editSubjectsPanel')">แก้ไขรายวิชาห้องนี้</button>
+            <button onclick="togglePanel('resetPassPanel')">รีเซ็ตรหัสผ่าน</button>
+            <button onclick="togglePanel('inviteCodePanel')">รหัสเชิญครู</button>
+            <button onclick="togglePanel('auditPanel')">ประวัติการแก้</button>
+            <button onclick="exportCSV()">Export CSV</button>
+          </div>
+        </div>
+
+        <!-- QUICK ENTRY -->
+        <div id="quickEntryPanel" class="panel hidden">
+          <h4 style="margin:0 0 8px;">Quick Entry</h4>
+          <div class="row" style="margin-bottom:8px;">
+            <select id="qeAssignment"></select>
+            <label class="row muted" style="gap:4px;">
+              <input type="checkbox" id="qeUncheckMode" style="width:auto;" /> โหมดยกเลิกติ๊กถูก (เฉพาะงานติ๊ก)
+            </label>
+          </div>
+          <p id="qeHint" class="muted" style="margin:0 0 8px;"></p>
+          <textarea id="qeText" placeholder="เช่น 1 9.5&#10;2 8&#10;3 10"></textarea>
+          <div class="row" style="margin-top:8px;">
+            <button class="primary" onclick="applyQuickEntry()">บันทึกเข้าตาราง</button>
+            <button onclick="togglePanel('quickEntryPanel')">ปิด</button>
+            <span id="qeStatus" class="muted"></span>
+          </div>
+        </div>
+
+        <!-- ADD ASSIGNMENT -->
+        <div id="addAssignPanel" class="panel hidden">
+          <h4 style="margin:0 0 8px;">เพิ่มหัวข้อแบบฝึกหัด / ข้อสอบ</h4>
+          <div class="row">
+            <input id="newAssignTitle" placeholder="ชื่อหัวข้อ เช่น แบบฝึกหัด 3" />
+            <select id="newAssignType">
+              <option value="number">ช่องตัวเลข (คะแนน)</option>
+              <option value="checkbox">ช่องติ๊กถูก</option>
+            </select>
+            <button class="primary" onclick="addAssignment()">เพิ่มคอลัมน์</button>
+          </div>
+        </div>
+
+        <!-- EDIT ROOM SUBJECTS -->
+        <div id="editSubjectsPanel" class="panel hidden">
+          <h4 style="margin:0 0 8px;">แก้ไขรายวิชาของห้องนี้</h4>
+          <div class="muted" style="margin-bottom:10px;">เลือกวิชาที่ต้องการเปิดสอน แล้วกดบันทึก การเปลี่ยนแปลงจะมีผลกับครูและนักเรียนในห้องนี้</div>
+          <div id="editRoomSubjectsBox"></div>
+          <div class="row" style="margin-top:10px;">
+            <button class="primary" onclick="saveRoomSubjects()">บันทึกรายวิชา</button>
+            <button onclick="togglePanel('editSubjectsPanel')">ปิด</button>
+            <span id="editSubjectsMsg" class="muted"></span>
+          </div>
+        </div>
+
+        <!-- IMPORT STUDENTS -->
+        <div id="importStudentsPanel" class="panel hidden">
+          <h4 style="margin:0 0 8px;">วางรายชื่อนักเรียน (1 บรรทัด = 1 คน สร้างเลขที่ 1..N อัตโนมัติ)</h4>
+          <textarea id="importStudentsText" placeholder="ด.ช. ก&#10;ด.ญ. ข&#10;นาย ค"></textarea>
+          <div class="row" style="margin-top:8px;">
+            <button class="primary" onclick="importStudents()">แทนที่รายชื่อในห้องนี้</button>
+          </div>
+        </div>
+
+        <!-- RESET PASSWORD -->
+        <div id="resetPassPanel" class="panel hidden">
+          <h4 style="margin:0 0 8px;">รีเซ็ตรหัสผ่านนักเรียน</h4>
+          <div class="row">
+            <select id="resetStudentSelect"></select>
+            <input id="newStudentPass" placeholder="รหัสผ่านใหม่ (เช่น 2026)" />
+            <button class="primary" onclick="resetStudentPassword()">บันทึกรหัสผ่าน</button>
+            <span id="resetPassMsg" class="muted"></span>
+          </div>
+        </div>
+
+        <!-- INVITE CODE SETTINGS -->
+        <div id="inviteCodePanel" class="panel hidden">
+          <h4 style="margin:0 0 8px;">ตั้งค่ารหัสเชิญสำหรับสร้างบัญชีครู</h4>
+          <div class="row">
+            <input id="inviteCodeInput" placeholder="เช่น TEACH-2026" />
+            <button class="primary" onclick="updateInviteCode()">บันทึกรหัสเชิญ</button>
+            <span id="inviteCodeMsg" class="muted"></span>
+          </div>
+        </div>
+
+        <!-- AUDIT LOG -->
+        <div id="auditPanel" class="panel hidden">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+            <h4 style="margin:0;">ประวัติการแก้ไขคะแนน (Audit Log)</h4>
+            <button onclick="renderAuditLog()">รีเฟรช</button>
+          </div>
+          <div id="auditList" class="audit-list"></div>
+        </div>
+
+        <!-- KEYWORD TOTAL -->
+        <div class="panel row">
+          <span class="muted">คีย์ลัดคำว่า "รวม":</span>
+          <input id="totalKeywordInput" placeholder='พิมพ์ "รวม" แล้วกด Enter' onkeydown="if(event.key==='Enter') triggerTotalKeyword()" />
+          <button onclick="triggerTotalKeyword()">คำนวณรวม</button>
+          <span id="totalStatus" class="summary-pill hidden">แสดงคอลัมน์รวมแล้ว</span>
+        </div>
+
+        <div class="table-wrap">
+          <table id="teacherTable"></table>
+        </div>
+      </div>
+
+      <!-- STUDENT TABLE VIEW -->
+      <div id="studentTableView" class="hidden">
+        <div class="panel row" style="justify-content:space-between;">
+          <h3 id="studentSubjectTitle" style="margin:0;"></h3>
+          <span class="badge">โหมดดูอย่างเดียว (Read-only)</span>
+        </div>
+        <div id="missingAlert" class="alert-warn hidden"></div>
+        <div class="table-wrap">
+          <table id="studentTable"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GENERAL_SUBJECTS = [
+      'ชีววิทยา', 'คณิตศาสตร์', 'คณิตศาสตร์ (เพิ่มเติม)', 'ภาษาไทย',
+      'ภาษาอังกฤษ', 'ภาษาอังกฤษเสริม', 'สังคมศึกษา', 'สุขศึกษา',
+      'พลศึกษา', 'ศิลปะ', 'คอมพิวเตอร์', 'แนะแนว', 'การไฟฟ้า'
+    ];
+    const RELIGIOUS_SUBJECTS = [
+      'กุรอาน', 'ตัฟซีร', 'ฟิกฮ์', 'กีตาบ', 'อัลอะกีดะห์',
+      'อัตตารีค', 'ภาษาอาหรับ', 'ภาษามลายู'
+    ];
+    const ROOMS = ['5/1', '5/2', '5/3'];
+    const CARD_COLORS = [
+      '#2563eb', '#0d9488', '#7c3aed', '#0284c7', '#16a34a', '#d97706', '#dc2626', '#9333ea'
+    ];
+
+    const STORAGE_KEY = 'scoregrid_full_v2';
+    let state = null;
+    let session = null;
+    let currentRoom = null;
+    let currentSubject = null;
+    let showTotalColumn = false;
+    let undoStack = [];
+
+    function pickColor(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+      return CARD_COLORS[Math.abs(hash) % CARD_COLORS.length];
+    }
+
+    function defaultData() {
+      return {
+        updatedAt: new Date().toLocaleString('th-TH'),
+        teacherInviteCode: 'TEACH-2026',
+        users: [
+          {
+            role: 'teacher',
+            name: 'ครูสมชาย',
+            password: '1234',
+            subjects: ['คณิตศาสตร์', 'ชีววิทยา', 'คอมพิวเตอร์'],
+            subjectsByRoom: { '5/1': ['คณิตศาสตร์', 'ชีววิทยา', 'คอมพิวเตอร์'] },
+            rooms: ['5/1']
+          }
+        ],
+        studentsByRoom: {},
+        assignments: [
+          { id: 'a1', room: '5/1', subject: 'คณิตศาสตร์', title: 'แบบฝึกหัด 1', type: 'number' },
+          { id: 'a2', room: '5/1', subject: 'คณิตศาสตร์', title: 'ส่งสมุดบทที่ 1', type: 'checkbox' },
+          { id: 'a3', room: '5/1', subject: 'คณิตศาสตร์', title: 'ควิซย่อย', type: 'number' },
+          { id: 'a4', room: '5/1', subject: 'ชีววิทยา', title: 'ใบงานชีววิทยา', type: 'number' }
+        ],
+        scores: {},
+        auditLogs: []
+      };
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      state = raw ? JSON.parse(raw) : defaultData();
+      if (!state.teacherInviteCode) state.teacherInviteCode = 'TEACH-2026';
+      if (!Array.isArray(state.auditLogs)) state.auditLogs = [];
+      if (!state.studentsByRoom) state.studentsByRoom = {};
+      if (!Array.isArray(state.assignments)) state.assignments = [];
+      if (!state.scores) state.scores = {};
+      // บัญชีครูเดิม: เติมรายวิชามาตรฐานให้ครบทุกห้องที่ครูรับผิดชอบ
+      state.users.filter(u => u.role === 'teacher').forEach(teacher => {
+        teacher.rooms = (Array.isArray(teacher.rooms) ? teacher.rooms : []).filter(room => ROOMS.includes(room));
+        teacher.subjectsByRoom = teacher.subjectsByRoom || {};
+        teacher.rooms.forEach(room => {
+          if (!Array.isArray(teacher.subjectsByRoom[room]) || teacher.subjectsByRoom[room].length === 0) {
+            teacher.subjectsByRoom[room] = defaultSubjectsForRoom(room);
+          }
+        });
+        teacher.subjects = [...new Set(teacher.rooms.flatMap(room => teacher.subjectsByRoom[room]))];
+      });
+      if (!state.samplesRemoved) {
+        removeSampleStudents();
+        state.samplesRemoved = true;
+      }
+      syncRoster();
+      saveState(false);
+    }
+
+    function addToRoster(room, name) {
+      const list = state.studentsByRoom[room] || (state.studentsByRoom[room] = []);
+      if (list.some(s => s.name === name)) return;
+      const no = list.reduce((max, s) => Math.max(max, s.no), 0) + 1;
+      list.push({ id: `s_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, no, name });
+    }
+
+    function removeSampleStudents() {
+      const samples = ['ด.ช. กานต์ ใจดี', 'ด.ญ. มีนา สุขใจ', 'นาย ภูมิ รักเรียน'];
+      const isSample = x => samples.includes(x.name);
+      state.users = state.users.filter(u => !(u.role === 'student' && u.room === '5/1' && isSample(u)));
+      const list = state.studentsByRoom['5/1'] || [];
+      list.filter(isSample).forEach(st => Object.values(state.scores).forEach(m => delete m[st.id]));
+      state.studentsByRoom['5/1'] = list.filter(st => !isSample(st));
+      state.studentsByRoom['5/1'].forEach((st, i) => { st.no = i + 1; });
+    }
+
+    function syncRoster() {
+      // บัญชีนักเรียนที่สมัครไว้ก่อนหน้านี้ ดึงเข้ารายชื่อห้องครั้งเดียว
+      if (!state.rosterSynced) {
+        state.users.filter(u => u.role === 'student').forEach(u => addToRoster(u.room, u.name));
+        state.rosterSynced = true;
+      }
+    }
+
+    function esc(text) {
+      return String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    }
+
+    function saveState(touchTime = true) {
+      if (touchTime) state.updatedAt = new Date().toLocaleString('th-TH');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const el = document.getElementById('updatedLabel');
+      if (el) el.textContent = `อัปเดตล่าสุด: ${state.updatedAt}`;
+    }
+
+    function addAuditLog(action, detail) {
+      state.auditLogs.unshift({
+        id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        time: new Date().toLocaleString('th-TH'),
+        actor: session ? `${session.name} (${session.role})` : 'system',
+        room: currentRoom || '-',
+        subject: currentSubject || '-',
+        action,
+        detail
+      });
+      if (state.auditLogs.length > 200) state.auditLogs.length = 200;
+    }
+
+    function defaultSubjectsForRoom(room) {
+      const general = room === '5/3'
+        ? GENERAL_SUBJECTS.filter(subject => subject !== 'การไฟฟ้า')
+        : GENERAL_SUBJECTS;
+      return [...general, ...RELIGIOUS_SUBJECTS];
+    }
+
+    /* ---------- AUTH ---------- */
+    function initAuthOptions() {
+      document.getElementById('teacherRoomsBox').innerHTML = ROOMS.map(room => `
+        <label class="chip"><input type="checkbox" name="teacherRooms" value="${room}" /><span>${room}</span></label>
+      `).join('');
+
+      document.getElementById('studentRoomSelect').innerHTML =
+        `<option value="">-- เลือกห้องที่เรียน --</option>` +
+        ROOMS.map(room => `<option value="${room}">${room}</option>`).join('');
+    }
+
+    function switchAuthMode(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('tabLogin').classList.toggle('active', isLogin);
+      document.getElementById('tabRegister').classList.toggle('active', !isLogin);
+      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+      document.getElementById('loginMsg').textContent = '';
+      document.getElementById('registerMsg').textContent = '';
+    }
+
+    function renderRoleFields() {
+      const role = document.getElementById('regRole').value;
+      document.getElementById('teacherFields').classList.toggle('hidden', role !== 'teacher');
+      document.getElementById('studentFields').classList.toggle('hidden', role !== 'student');
+    }
+
+    function getTeacherSubjectsForRoom(teacher, room) {
+      if (teacher.subjectsByRoom && Array.isArray(teacher.subjectsByRoom[room])) {
+        return teacher.subjectsByRoom[room];
+      }
+      return defaultSubjectsForRoom(room);
+    }
+
+    function submitRegister(e) {
+      e.preventDefault();
+      const role = document.getElementById('regRole').value;
+      const msgEl = document.getElementById('registerMsg');
+
+      if (role === 'teacher') {
+        const inviteCode = document.getElementById('teacherInviteCode').value.trim();
+        const name = document.getElementById('teacherName').value.trim();
+        const password = document.getElementById('teacherPassword').value;
+        const rooms = [...document.querySelectorAll('input[name="teacherRooms"]:checked')].map(el => el.value);
+        const subjectsByRoom = {};
+        rooms.forEach(room => { subjectsByRoom[room] = defaultSubjectsForRoom(room); });
+        const subjects = [...new Set(rooms.flatMap(room => subjectsByRoom[room]))];
+
+        if (!inviteCode || inviteCode !== state.teacherInviteCode) {
+          msgEl.style.color = 'var(--err)';
+          return (msgEl.textContent = 'รหัสเชิญครูไม่ถูกต้อง ไม่สามารถสร้างบัญชีครูได้');
+        }
+        if (!name || !password) {
+          msgEl.style.color = 'var(--err)';
+          return (msgEl.textContent = 'กรุณากรอกชื่อคุณครูและรหัสผ่าน');
+        }
+        if (rooms.length === 0) {
+          msgEl.style.color = 'var(--err)';
+          return (msgEl.textContent = 'กรุณาเลือกห้องที่สอนอย่างน้อย 1 ห้อง');
+        }
+        if (state.users.some(u => u.role === 'teacher' && u.name === name)) {
+          msgEl.style.color = 'var(--err)';
+          return (msgEl.textContent = 'มีชื่อคุณครูนี้ในระบบแล้ว');
+        }
+
+        state.users.push({ role: 'teacher', name, password, subjects, subjectsByRoom, rooms });
+        addAuditLog('สร้างบัญชีครู', `ครู ${name} (${rooms.join(', ')})`);
+        saveState(false);
+        msgEl.style.color = 'var(--ok)';
+        msgEl.textContent = `สร้างรหัสครู "${name}" สำเร็จ! ระบบเพิ่มรายวิชาเริ่มต้นให้ทุกห้องแล้ว`;
+      } else {
+        const name = document.getElementById('studentName').value.trim();
+        const password = document.getElementById('studentPassword').value;
+        const room = document.getElementById('studentRoomSelect').value;
+
+        if (!name || !password || !room) {
+          msgEl.style.color = 'var(--err)';
+          return (msgEl.textContent = 'กรุณากรอกชื่อนักเรียน รหัสผ่าน และเลือกห้องที่เรียน');
+        }
+        if (state.users.some(u => u.role === 'student' && u.name === name && u.room === room)) {
+          msgEl.style.color = 'var(--err)';
+          return (msgEl.textContent = 'มีชื่อนักเรียนนี้ในห้องนี้แล้ว');
+        }
+
+        state.users.push({ role: 'student', name, password, room });
+        addToRoster(room, name);
+        saveState(false);
+        msgEl.style.color = 'var(--ok)';
+        msgEl.textContent = `สร้างรหัสนักเรียน "${name}" ห้อง ${room} สำเร็จ!`;
+      }
+    }
+
+    function submitLogin(e) {
+      e.preventDefault();
+      const role = document.getElementById('loginRole').value;
+      const name = document.getElementById('loginName').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const msgEl = document.getElementById('loginMsg');
+
+      const found = state.users.find(u => u.role === role && u.name === name && u.password === password);
+      if (!found) {
+        msgEl.style.color = 'var(--err)';
+        return (msgEl.textContent = 'ไม่พบบัญชีหรือรหัสผ่านไม่ถูกต้อง (ถ้ายังไม่มีบัญชี ให้กดแท็บ "สร้างรหัส")');
+      }
+
+      session = found;
+      msgEl.textContent = '';
+      document.getElementById('authView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('userLabel').textContent = session.name;
+      document.getElementById('roleBadge').textContent = session.role === 'teacher' ? 'ครู' : 'นักเรียน';
+      saveState(false);
+      goHome();
+    }
+
+    function logout() {
+      session = null;
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('authView').classList.remove('hidden');
+    }
+
+    /* ---------- NAVIGATION ---------- */
+    function hideAllViews() {
+      ['teacherHome', 'studentHome', 'teacherTableView', 'studentTableView'].forEach(id =>
+        document.getElementById(id).classList.add('hidden')
+      );
+    }
+
+    function goHome() {
+      hideAllViews();
+      showTotalColumn = false;
+      if (session.role === 'teacher') {
+        renderTeacherHome();
+        document.getElementById('teacherHome').classList.remove('hidden');
+      } else {
+        renderStudentHome();
+        document.getElementById('studentHome').classList.remove('hidden');
+      }
+    }
+
+    function togglePanel(id) {
+      document.getElementById(id).classList.toggle('hidden');
+      if (id === 'quickEntryPanel') refreshQuickEntryOptions();
+      if (id === 'editSubjectsPanel' && !document.getElementById(id).classList.contains('hidden')) renderRoomSubjectEditor();
+      if (id === 'resetPassPanel') refreshResetStudentSelect();
+      if (id === 'inviteCodePanel') {
+        document.getElementById('inviteCodeInput').value = state.teacherInviteCode;
+        document.getElementById('inviteCodeMsg').textContent = '';
+      }
+      if (id === 'auditPanel') renderAuditLog();
+    }
+
+    /* ---------- TEACHER ---------- */
+    function renderTeacherHome() {
+      const wrap = document.getElementById('classroomCards');
+      wrap.innerHTML = session.rooms.map(room => {
+        const count = (state.studentsByRoom[room] || []).length;
+        return `
+          <div class="card-box" style="background:${pickColor(room)}" onclick="openTeacherRoom('${room}')">
+            <div style="font-size:24px;font-weight:700;">${room}</div>
+            <div style="opacity:.9;margin-top:6px;">นักเรียน ${count} คน • กดเพื่อเช็คคะแนน</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openTeacherRoom(room) {
+      currentRoom = room;
+      if (!state.studentsByRoom[room]) state.studentsByRoom[room] = [];
+      document.getElementById('teacherRoomTitle').textContent = `ห้อง ${room}`;
+
+      const sel = document.getElementById('teacherSubjectSelect');
+      const roomSubjects = getTeacherSubjectsForRoom(session, room);
+      sel.innerHTML = roomSubjects.map(subj => `<option value="${subj}">${subj}</option>`).join('');
+      currentSubject = roomSubjects[0] || '';
+      sel.disabled = roomSubjects.length === 0;
+      undoStack = [];
+      document.getElementById('undoBtn').disabled = true;
+
+      hideAllViews();
+      document.getElementById('teacherTableView').classList.remove('hidden');
+      renderTeacherTable();
+      refreshQuickEntryOptions();
+      refreshResetStudentSelect();
+      renderAuditLog();
+    }
+
+    function switchTeacherSubject() {
+      currentSubject = document.getElementById('teacherSubjectSelect').value;
+      renderTeacherTable();
+      refreshQuickEntryOptions();
+    }
+
+    function renderRoomSubjectEditor() {
+      const selected = new Set(getTeacherSubjectsForRoom(session, currentRoom));
+      const renderOptions = (items) => items.map(subject => `
+        <label class="chip"><input type="checkbox" name="editRoomSubjects" value="${subject}" ${selected.has(subject) ? 'checked' : ''} /><span>${subject}</span></label>
+      `).join('');
+      const general = currentRoom === '5/3'
+        ? GENERAL_SUBJECTS.filter(subject => subject !== 'การไฟฟ้า')
+        : GENERAL_SUBJECTS;
+      document.getElementById('editRoomSubjectsBox').innerHTML = `
+        <div class="subject-category">1. วิชาสามัญ</div>
+        <div class="check-grid">${renderOptions(general)}</div>
+        <div class="subject-category">2. วิชาศาสนา</div>
+        <div class="check-grid">${renderOptions(RELIGIOUS_SUBJECTS)}</div>
+      `;
+      document.getElementById('editSubjectsMsg').textContent = '';
+    }
+
+    function saveRoomSubjects() {
+      const selected = [...document.querySelectorAll('input[name="editRoomSubjects"]:checked')].map(el => el.value);
+      if (!selected.length) {
+        document.getElementById('editSubjectsMsg').textContent = 'กรุณาเลือกอย่างน้อย 1 วิชา';
+        return;
+      }
+      session.subjectsByRoom = session.subjectsByRoom || {};
+      session.subjectsByRoom[currentRoom] = selected;
+      session.subjects = [...new Set(session.rooms.flatMap(room => getTeacherSubjectsForRoom(session, room)))];
+      addAuditLog('แก้ไขรายวิชา', `ห้อง ${currentRoom}: ${selected.join(', ')}`);
+      saveState();
+      const sel = document.getElementById('teacherSubjectSelect');
+      const previous = currentSubject;
+      sel.innerHTML = selected.map(subject => `<option value="${subject}">${subject}</option>`).join('');
+      currentSubject = selected.includes(previous) ? previous : selected[0];
+      sel.value = currentSubject;
+      renderTeacherTable();
+      refreshQuickEntryOptions();
+      renderAuditLog();
+      document.getElementById('editSubjectsMsg').textContent = 'บันทึกรายวิชาเรียบร้อย';
+    }
+
+    function getCurrentAssignments(room, subject) {
+      return state.assignments.filter(a => a.room === room && a.subject === subject);
+    }
+
+    function calcStudentSummary(studentId, assigns) {
+      let scoreSum = 0;
+      let checkCount = 0;
+      const missing = [];
+      for (const a of assigns) {
+        const val = state.scores[a.id]?.[studentId];
+        if (a.type === 'checkbox') {
+          if (val === true) checkCount++;
+          else missing.push(a.title);
+        } else {
+          if (val === null || val === undefined || val === '') missing.push(a.title);
+          else scoreSum += Number(val);
+        }
+      }
+      return { scoreSum, checkCount, missing };
+    }
+
+    function renderTeacherTable() {
+      const students = [...(state.studentsByRoom[currentRoom] || [])].sort((a, b) => a.no - b.no);
+      const assigns = getCurrentAssignments(currentRoom, currentSubject);
+
+      let head = `<tr>
+        <th>ลำดับ</th>
+        <th class="name-col">ชื่อนักเรียน</th>
+        ${assigns.map(a => `<th>${a.title}<br><span class="muted">${a.type === 'checkbox' ? 'ติ๊กถูก' : 'คะแนน'}</span></th>`).join('')}
+        ${showTotalColumn ? '<th>รวม</th>' : ''}
+        <th>จัดการ</th>
+      </tr>`;
+
+      let body = students.length === 0
+        ? `<tr><td colspan="${assigns.length + (showTotalColumn ? 4 : 3)}" class="muted">ยังไม่มีรายชื่อนักเรียนในห้องนี้ กดปุ่ม "วางรายชื่อรวดเดียว" เพื่อเพิ่มได้ทันที</td></tr>`
+        : students.map(s => {
+            const cells = assigns.map(a => {
+              const val = state.scores[a.id]?.[s.id];
+              if (a.type === 'checkbox') {
+                return `<td><input type="checkbox" ${val === true ? 'checked' : ''} onchange="setCheckbox('${a.id}','${s.id}',this.checked)" /></td>`;
+              }
+              const displayVal = (val === null || val === undefined) ? '' : val;
+              return `<td><input class="score-input" placeholder="-" value="${displayVal}" onchange="setScore('${a.id}','${s.id}',this.value)" /></td>`;
+            }).join('');
+            const sum = calcStudentSummary(s.id, assigns);
+            const totalCell = showTotalColumn
+              ? `<td><span class="summary-pill">${sum.scoreSum} คะแนน / ${sum.checkCount} ติ๊ก</span></td>`
+              : '';
+            return `<tr><td>${s.no}</td><td class="name-col">${esc(s.name)}</td>${cells}${totalCell}<td><button class="danger delete-student-btn" onclick="deleteStudentFromRoom('${s.id}')">ลบ</button></td></tr>`;
+          }).join('');
+
+      document.getElementById('teacherTable').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
+    }
+
+    function ensureScoreMap(aid) {
+      if (!state.scores[aid]) state.scores[aid] = {};
+    }
+
+    function findStudentName(room, sid) {
+      return (state.studentsByRoom[room] || []).find(s => s.id === sid)?.name || sid;
+    }
+
+    function findAssignmentTitle(aid) {
+      return state.assignments.find(a => a.id === aid)?.title || aid;
+    }
+
+    function setScore(aid, sid, raw) {
+      ensureScoreMap(aid);
+      const t = raw.trim();
+      const prev = state.scores[aid][sid] ?? '-';
+      const next = t === '' ? null : (!Number.isNaN(Number(t)) ? Number(t) : prev);
+      if (next === prev) return;
+      state.scores[aid][sid] = next;
+      addAuditLog('แก้คะแนน', `${findAssignmentTitle(aid)} • ${findStudentName(currentRoom, sid)}: ${prev} -> ${next ?? '-'}`);
+      saveState();
+      renderAuditLog();
+      if (showTotalColumn) renderTeacherTable();
+    }
+
+    function setCheckbox(aid, sid, checked) {
+      ensureScoreMap(aid);
+      const prev = state.scores[aid][sid] === true;
+      state.scores[aid][sid] = checked;
+      addAuditLog('แก้ติ๊กถูก', `${findAssignmentTitle(aid)} • ${findStudentName(currentRoom, sid)}: ${prev ? '✓' : '-'} -> ${checked ? '✓' : '-'}`);
+      saveState();
+      renderAuditLog();
+      if (showTotalColumn) renderTeacherTable();
+    }
+
+    function refreshQuickEntryOptions() {
+      const assigns = getCurrentAssignments(currentRoom, currentSubject);
+      const sel = document.getElementById('qeAssignment');
+      sel.innerHTML = assigns.map(a => `<option value="${a.id}" data-type="${a.type}">${a.title} (${a.type === 'checkbox' ? 'ติ๊กถูก' : 'คะแนน'})</option>`).join('');
+      sel.onchange = updateQEHint;
+      updateQEHint();
+    }
+
+    function updateQEHint() {
+      const sel = document.getElementById('qeAssignment');
+      const opt = sel.selectedOptions[0];
+      const hint = document.getElementById('qeHint');
+      if (!opt) return (hint.textContent = 'ยังไม่มีหัวข้องานในวิชานี้ กรุณากด "+ เพิ่มหัวข้องาน" ก่อน');
+      hint.textContent = opt.dataset.type === 'checkbox'
+        ? 'โหมดติ๊กถูก: พิมพ์เลขที่อย่างเดียว เช่น 1 3 5 หรือขึ้นบรรทัดใหม่'
+        : 'โหมดคะแนน: พิมพ์ "เลขที่ เว้นวรรค คะแนน" เช่น 1 9.5 (1 บรรทัดต่อ 1 คน)';
+    }
+
+    function applyQuickEntry() {
+      const aid = document.getElementById('qeAssignment').value;
+      const assign = state.assignments.find(a => a.id === aid);
+      if (!assign) return;
+      ensureScoreMap(aid);
+
+      const students = state.studentsByRoom[currentRoom] || [];
+      const byNo = new Map(students.map(s => [s.no, s.id]));
+      const text = document.getElementById('qeText').value;
+      const uncheck = document.getElementById('qeUncheckMode').checked;
+      const status = document.getElementById('qeStatus');
+
+      const snapshot = { aid, prevMap: { ...state.scores[aid] } };
+      let updatedCount = 0;
+      const errors = [];
+
+      if (assign.type === 'checkbox') {
+        const tokens = text.trim().split(/[\s,]+/).filter(Boolean);
+        for (const tok of tokens) {
+          const no = Number(tok);
+          const sid = byNo.get(no);
+          if (!Number.isInteger(no) || !sid) { errors.push(tok); continue; }
+          state.scores[aid][sid] = !uncheck;
+          updatedCount++;
+        }
+      } else {
+        const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+        for (const line of lines) {
+          const [noStr, scoreStr] = line.split(/\s+/);
+          const no = Number(noStr);
+          const sc = Number(scoreStr);
+          const sid = byNo.get(no);
+          if (!Number.isInteger(no) || !sid || Number.isNaN(sc)) { errors.push(line); continue; }
+          state.scores[aid][sid] = sc;
+          updatedCount++;
+        }
+      }
+
+      if (updatedCount > 0) {
+        undoStack.push(snapshot);
+        document.getElementById('undoBtn').disabled = false;
+        addAuditLog('Quick Entry', `${assign.title} (${uncheck ? 'ยกเลิกติ๊ก' : 'อัปเดต'} ${updatedCount} รายการ)`);
+        saveState();
+        renderTeacherTable();
+        renderAuditLog();
+      }
+      status.textContent = `อัปเดต ${updatedCount} รายการ` + (errors.length ? ` | ข้าม: ${errors.join(', ')}` : '');
+    }
+
+    function undoQuickEntry() {
+      const last = undoStack.pop();
+      if (!last) return;
+      state.scores[last.aid] = last.prevMap;
+      document.getElementById('undoBtn').disabled = undoStack.length === 0;
+      addAuditLog('Undo Quick Entry', `ย้อนกลับหัวข้อ ${findAssignmentTitle(last.aid)}`);
+      saveState();
+      renderTeacherTable();
+      renderAuditLog();
+    }
+
+    function triggerTotalKeyword() {
+      const kw = document.getElementById('totalKeywordInput').value.trim();
+      if (kw === 'รวม') {
+        showTotalColumn = true;
+        document.getElementById('totalStatus').classList.remove('hidden');
+        renderTeacherTable();
+      }
+    }
+
+    function addAssignment() {
+      const title = document.getElementById('newAssignTitle').value.trim();
+      const type = document.getElementById('newAssignType').value;
+      if (!title || !currentSubject) return;
+      state.assignments.push({ id: 'a_' + Date.now(), room: currentRoom, subject: currentSubject, title, type });
+      addAuditLog('เพิ่มหัวข้องาน', `${title} (${type === 'checkbox' ? 'ติ๊กถูก' : 'คะแนน'})`);
+      document.getElementById('newAssignTitle').value = '';
+      saveState();
+      renderTeacherTable();
+      refreshQuickEntryOptions();
+      renderAuditLog();
+    }
+
+    function importStudents() {
+      const lines = document.getElementById('importStudentsText').value
+        .split(/\n+/).map(s => s.trim()).filter(Boolean);
+      if (!lines.length) return;
+      state.studentsByRoom[currentRoom] = lines.map((name, idx) => ({
+        id: `s_${currentRoom}_${idx + 1}_${Date.now()}`,
+        no: idx + 1,
+        name
+      }));
+      lines.forEach(name => {
+        if (!state.users.some(u => u.role === 'student' && u.name === name && u.room === currentRoom)) {
+          state.users.push({ role: 'student', name, password: '1234', room: currentRoom });
+        }
+      });
+      addAuditLog('นำเข้ารายชื่อ', `อัปเดตรายชื่อ ${lines.length} คน`);
+      saveState();
+      renderTeacherTable();
+      refreshResetStudentSelect();
+      renderAuditLog();
+    }
+
+    function deleteStudentFromRoom(studentId) {
+      const student = (state.studentsByRoom[currentRoom] || []).find(item => item.id === studentId);
+      if (!student) return;
+      if (!confirm(`ต้องการลบรายชื่อ "${student.name}" ออกจากตารางห้อง ${currentRoom} ใช่หรือไม่?`)) return;
+
+      state.studentsByRoom[currentRoom] = state.studentsByRoom[currentRoom].filter(item => item.id !== studentId);
+      // ลบคะแนนของนักเรียนคนนี้ออกจากงานทุกชิ้นในห้องนี้
+      state.assignments.filter(a => a.room === currentRoom).forEach(a => {
+        if (state.scores[a.id]) delete state.scores[a.id][studentId];
+      });
+      addAuditLog('ลบรายชื่อนักเรียน', `ลบ ${student.name} ออกจากห้อง ${currentRoom}`);
+      saveState();
+      renderTeacherTable();
+      refreshResetStudentSelect();
+      renderAuditLog();
+    }
+
+    function refreshResetStudentSelect() {
+      const list = state.users.filter(u => u.role === 'student' && u.room === currentRoom);
+      document.getElementById('resetStudentSelect').innerHTML = list.length
+        ? list.map(u => `<option value="${esc(u.name)}">${esc(u.name)}</option>`).join('')
+        : `<option value="">(ยังไม่มีบัญชีนักเรียนในห้องนี้)</option>`;
+    }
+
+    function resetStudentPassword() {
+      const name = document.getElementById('resetStudentSelect').value;
+      const newPass = document.getElementById('newStudentPass').value.trim();
+      const st = state.users.find(u => u.role === 'student' && u.room === currentRoom && u.name === name);
+      if (!st || !newPass) return;
+      st.password = newPass;
+      addAuditLog('รีเซ็ตรหัสผ่าน', `นักเรียน ${st.name}`);
+      saveState(false);
+      document.getElementById('resetPassMsg').textContent = `รีเซ็ตรหัสของ "${st.name}" เรียบร้อย`;
+      renderAuditLog();
+    }
+
+    function updateInviteCode() {
+      const code = document.getElementById('inviteCodeInput').value.trim();
+      if (!code) return;
+      state.teacherInviteCode = code;
+      addAuditLog('เปลี่ยนรหัสเชิญครู', 'อัปเดตรหัสเชิญใหม่แล้ว');
+      saveState(false);
+      document.getElementById('inviteCodeMsg').textContent = 'บันทึกรหัสเชิญเรียบร้อย';
+      renderAuditLog();
+    }
+
+    function renderAuditLog() {
+      const wrap = document.getElementById('auditList');
+      if (!wrap) return;
+      const logs = state.auditLogs.slice(0, 40);
+      wrap.innerHTML = logs.length === 0
+        ? `<div class="muted">ยังไม่มีประวัติการแก้ไข</div>`
+        : logs.map(l => `
+            <div class="audit-item">
+              <strong>[${l.action}]</strong> ${l.detail}
+              <div class="muted">${l.room} • ${l.subject} • โดย ${l.actor} • ${l.time}</div>
+            </div>
+          `).join('');
+    }
+
+    function exportCSV() {
+      const students = [...(state.studentsByRoom[currentRoom] || [])].sort((a, b) => a.no - b.no);
+      const assigns = getCurrentAssignments(currentRoom, currentSubject);
+      const headers = ['เลขที่', 'ชื่อนักเรียน', ...assigns.map(a => a.title), 'คะแนนรวม', 'จำนวนติ๊กถูก'];
+      const rows = students.map(s => {
+        const sum = calcStudentSummary(s.id, assigns);
+        const vals = assigns.map(a => {
+          const v = state.scores[a.id]?.[s.id];
+          if (a.type === 'checkbox') return v === true ? '✓' : '';
+          return (v === null || v === undefined) ? '' : v;
+        });
+        return [s.no, s.name, ...vals, sum.scoreSum, sum.checkCount];
+      });
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `scores_${currentRoom}_${currentSubject}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* ---------- STUDENT ---------- */
+    function renderStudentHome() {
+      document.getElementById('studentRoomLabel').textContent = session.room;
+      const subjectSet = new Set(defaultSubjectsForRoom(session.room));
+      state.users.filter(u => u.role === 'teacher' && u.rooms.includes(session.room))
+        .forEach(t => getTeacherSubjectsForRoom(t, session.room).forEach(s => subjectSet.add(s)));
+      state.assignments.filter(a => a.room === session.room)
+        .forEach(a => subjectSet.add(a.subject));
+
+      const subjects = [...subjectSet];
+      const wrap = document.getElementById('subjectCards');
+      wrap.innerHTML = subjects.length === 0
+        ? `<p class="muted">ยังไม่มีรายวิชาที่ครูเปิดสอนในห้อง ${session.room}</p>`
+        : subjects.map(subj => `
+            <div class="card-box" style="background:${pickColor(subj)}" onclick="openStudentSubject('${subj}')">
+              <div style="font-size:20px;font-weight:700;">${subj}</div>
+              <div style="opacity:.9;margin-top:6px;">กดเพื่อดูคะแนนของตัวเอง</div>
+            </div>
+          `).join('');
+    }
+
+    function openStudentSubject(subject) {
+      hideAllViews();
+      document.getElementById('studentTableView').classList.remove('hidden');
+      document.getElementById('studentSubjectTitle').textContent = `ห้อง ${session.room} • วิชา ${subject}`;
+
+      const roomStudents = state.studentsByRoom[session.room] || [];
+      const me = roomStudents.find(s => s.name === session.name);
+      const assigns = getCurrentAssignments(session.room, subject);
+
+      const alertEl = document.getElementById('missingAlert');
+      const missing = me ? calcStudentSummary(me.id, assigns).missing : [];
+      alertEl.classList.toggle('hidden', !missing.length);
+      alertEl.textContent = missing.length ? `งานค้างส่ง: ${missing.join(', ')}` : '';
+
+      const head = `<tr><th>เลขที่</th><th class="name-col">ชื่อนักเรียน</th>${assigns.map(a => `<th>${esc(a.title)}</th>`).join('')}<th>รวม</th></tr>`;
+      // เห็นชื่อเพื่อนทุกคน แต่เห็นคะแนนเฉพาะของตัวเอง
+      const body = [...roomStudents].sort((a, b) => a.no - b.no).map(st => {
+        const mine = st === me;
+        const cells = assigns.map(a => {
+          const v = state.scores[a.id]?.[st.id];
+          if (!mine) return '<td class="muted">-</td>';
+          if (a.type === 'checkbox') return `<td>${v === true ? '✓' : '-'}</td>`;
+          return `<td>${(v === null || v === undefined) ? '-' : v}</td>`;
+        }).join('');
+        let total = '<span class="muted">-</span>';
+        if (mine) {
+          const sum = calcStudentSummary(st.id, assigns);
+          total = `<span class="summary-pill">${sum.scoreSum} คะแนน / ${sum.checkCount} ติ๊ก</span>`;
+        }
+        return `<tr><td>${st.no}</td><td class="name-col">${mine ? `<strong>${esc(st.name)} (ฉัน)</strong>` : esc(st.name)}</td>${cells}<td>${total}</td></tr>`;
+      }).join('');
+      document.getElementById('studentTable').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
+    }
+
+    initAuthOptions();
+    
+  </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient('https://twkcoxkrydtwodbvndux.supabase.co', 'sb_publishable_a6c2R5b5rpfLaIaQRHliTA_LykM8a33');
+const emptyState = () => ({ users: [], studentsByRoom: {}, assignments: [], scores: {}, auditLogs: [], updatedAt: '-' });
+let saved = {}, queue = Promise.resolve();
+state = emptyState();
+
+const KEYS = { students: ['id'], assignments: ['id'], scores: ['assignment_id', 'student_id'], audit_logs: ['id'] };
+function rows() {
+  const students = Object.entries(state.studentsByRoom).flatMap(([room, list]) => list.map(s => ({ id: s.id, room, no: s.no, name: s.name })));
+  const sids = new Set(students.map(s => s.id)), aids = new Set(state.assignments.map(a => a.id));
+  const scores = Object.entries(state.scores).flatMap(([aid, m]) => Object.entries(m)
+    .filter(([sid]) => aids.has(aid) && sids.has(sid))
+    .map(([sid, value]) => ({ assignment_id: aid, student_id: sid, value })));
+  const audit_logs = state.auditLogs.map(l => ({ id: l.id, data: l }));
+  return { students, assignments: state.assignments, scores, audit_logs };
+}
+function snapshot() {
+  const all = rows();
+  return Object.fromEntries(Object.keys(KEYS).map(t => [t, new Map(all[t].map(r => [KEYS[t].map(k => r[k]).join('|'), JSON.stringify(r)]))]));
+}
+const check = r => { if (r.error) throw r.error; return r.data; };
+
+function saveState() {
+  if (!session || session.role !== 'teacher') return;
+  const before = saved, after = snapshot(), subjects = JSON.parse(JSON.stringify(session.subjectsByRoom));
+  const id = session.id;
+  saved = after;
+  queue = queue.then(async () => {
+    for (const t in KEYS) {
+      const changed = [...after[t]].filter(([k, v]) => before[t].get(k) !== v).map(([, v]) => JSON.parse(v));
+      if (changed.length) check(await db.from(t).upsert(changed));
+    }
+    for (const t of ['scores', 'students', 'assignments']) {
+      for (const [k, v] of before[t]) {
+        if (after[t].has(k)) continue;
+        const row = JSON.parse(v);
+        check(await db.from(t).delete().match(Object.fromEntries(KEYS[t].map(c => [c, row[c]]))));
+      }
+    }
+    check(await db.from('profiles').update({ subjects_by_room: subjects }).eq('id', id));
+    document.getElementById('updatedLabel').textContent = `บันทึกแล้ว ${new Date().toLocaleTimeString('th-TH')}`;
+  }).catch(e => alert('บันทึกไม่สำเร็จ กรุณารีเฟรชแล้วลองใหม่: ' + e.message));
+}
+
+async function fetchAll(table) {
+  let out = [];
+  for (let from = 0; ; from += 1000) {
+    let q = db.from(table).select('*');
+    for (const k of KEYS[table] || ['id']) q = q.order(k);
+    const part = check(await q.range(from, from + 999));
+    out = out.concat(part);
+    if (part.length < 1000) return out;
+  }
+}
+async function loadState() {
+  await queue;
+  const uid = check(await db.auth.getUser()).user.id;
+  const [profiles, students, assignments, scores] = await Promise.all(['profiles', 'students', 'assignments', 'scores'].map(fetchAll));
+  const logs = session.role === 'teacher' ? await fetchAll('audit_logs') : [];
+  state = emptyState();
+  state.users = profiles.map(p => ({ ...p, subjectsByRoom: p.subjects_by_room }));
+  students.forEach(s => (state.studentsByRoom[s.room] ||= []).push(s));
+  state.assignments = assignments;
+  scores.forEach(s => (state.scores[s.assignment_id] ||= {})[s.student_id] = s.value);
+  state.auditLogs = logs.map(l => l.data).reverse();
+  session = state.users.find(u => u.id === uid);
+  saved = snapshot();
+}
+
+async function emailFor(role, name) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(role + '|' + name));
+  return [...new Uint8Array(hash)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('') + '@scoregrid-app.com';
+}
+const val = id => document.getElementById(id).value;
+function say(id, text, ok) {
+  const el = document.getElementById(id);
+  el.style.color = ok ? 'var(--ok)' : 'var(--err)';
+  el.textContent = text;
+}
+
+async function submitRegister(e) {
+  e.preventDefault();
+  const role = val('regRole');
+  const name = val(role === 'teacher' ? 'teacherName' : 'studentName').trim();
+  const password = val(role === 'teacher' ? 'teacherPassword' : 'studentPassword');
+  const data = role === 'teacher'
+    ? { role, name, invite: val('teacherInviteCode').trim(), rooms: [...document.querySelectorAll('input[name="teacherRooms"]:checked')].map(el => el.value) }
+    : { role, name, room: val('studentRoomSelect') };
+  if (!name || password.length < 6 || (role === 'teacher' ? !data.rooms.length : !data.room))
+    return say('registerMsg', 'กรอกให้ครบ เลือกห้อง และตั้งรหัสผ่านอย่างน้อย 6 ตัว');
+  const { error } = await db.auth.signUp({ email: await emailFor(role, name), password, options: { data } });
+  if (error) return say('registerMsg', 'สมัครไม่สำเร็จ: ชื่อซ้ำ หรือรหัสเชิญผิด (' + error.message + ')');
+  await db.auth.signOut();
+  say('registerMsg', `สร้างบัญชี "${name}" สำเร็จ เข้าสู่ระบบได้เลย`, true);
+}
+async function submitLogin(e) {
+  e.preventDefault();
+  const role = val('loginRole'), name = val('loginName').trim();
+  say('loginMsg', 'กำลังเข้าสู่ระบบ...', true);
+  try {
+  const { error } = await db.auth.signInWithPassword({ email: await emailFor(role, name), password: val('loginPassword') });
+  if (error) return say('loginMsg', 'เข้าสู่ระบบไม่สำเร็จ: ' + error.message);
+  session = { role };
+  await loadState();
+  if (!session) throw new Error('บัญชีนี้ไม่มีข้อมูลในตาราง profiles');
+  say('loginMsg', '', true);
+  document.getElementById('authView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  document.getElementById('userLabel').textContent = session.name;
+  document.getElementById('roleBadge').textContent = role === 'teacher' ? 'ครู' : 'นักเรียน';
+  goHome();
+  } catch (err) {
+    say('loginMsg', 'เกิดข้อผิดพลาด: ' + err.message);
+  }
+}
+async function logout() {
+  await queue;
+  await db.auth.signOut();
+  session = null;
+  state = emptyState();
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('authView').classList.remove('hidden');
+}
+async function resetStudentPassword() {
+  const { error } = await db.rpc('reset_password', { p_name: val('resetStudentSelect'), p_pass: val('newStudentPass').trim() });
+  document.getElementById('resetPassMsg').textContent = error ? 'ไม่สำเร็จ (รหัสต้องอย่างน้อย 6 ตัว)' : 'รีเซ็ตรหัสเรียบร้อย';
+}
+async function updateInviteCode() {
+  const code = val('inviteCodeInput').trim();
+  if (!code) return;
+  const { error } = await db.rpc('set_invite', { code });
+  document.getElementById('inviteCodeMsg').textContent = error ? 'บันทึกไม่สำเร็จ' : 'บันทึกรหัสเชิญเรียบร้อย';
+}
+const openRoomLocal = openTeacherRoom, openSubjectLocal = openStudentSubject;
+openTeacherRoom = async room => { await loadState(); openRoomLocal(room); };
+openStudentSubject = async subject => { await loadState(); openSubjectLocal(subject); };
+</script>
+</body>
+</html>
