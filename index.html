@@ -1045,20 +1045,16 @@
       alertEl.textContent = missing.length ? `งานค้างส่ง: ${missing.join(', ')}` : '';
 
       const head = `<tr><th>เลขที่</th><th class="name-col">ชื่อนักเรียน</th>${assigns.map(a => `<th>${esc(a.title)}</th>`).join('')}<th>รวม</th></tr>`;
-      // เห็นชื่อเพื่อนทุกคน แต่เห็นคะแนนเฉพาะของตัวเอง
+      // เห็นชื่อและคะแนนของทุกคนในห้อง
       const body = [...roomStudents].sort((a, b) => a.no - b.no).map(st => {
         const mine = st === me;
         const cells = assigns.map(a => {
           const v = state.scores[a.id]?.[st.id];
-          if (!mine) return '<td class="muted">-</td>';
           if (a.type === 'checkbox') return `<td>${v === true ? '✓' : '-'}</td>`;
           return `<td>${(v === null || v === undefined) ? '-' : v}</td>`;
         }).join('');
-        let total = '<span class="muted">-</span>';
-        if (mine) {
-          const sum = calcStudentSummary(st.id, assigns);
-          total = `<span class="summary-pill">${sum.scoreSum} คะแนน / ${sum.checkCount} ติ๊ก</span>`;
-        }
+        const sum = calcStudentSummary(st.id, assigns);
+        const total = `<span class="summary-pill">${sum.scoreSum} คะแนน / ${sum.checkCount} ติ๊ก</span>`;
         return `<tr><td>${st.no}</td><td class="name-col">${mine ? `<strong>${esc(st.name)} (ฉัน)</strong>` : esc(st.name)}</td>${cells}<td>${total}</td></tr>`;
       }).join('');
       document.getElementById('studentTable').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
